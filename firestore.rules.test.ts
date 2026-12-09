@@ -1,0 +1,110 @@
+/**
+ * Payload-First Security Test Suite for DersAtölyesi Firestore Rules.
+ * Verifies the "Dirty Dozen" adversarial payloads against expected PERMISSION_DENIED outcomes.
+ */
+
+export const dirtyDozenPayloads = [
+  {
+    name: 'Shadow field injection on Classroom create',
+    path: '/classrooms/FEN5A2',
+    operation: 'create',
+    payload: {
+      classCode: 'FEN5A2',
+      ownerId: 'teacher_1',
+      teacherTitle: 'Ayşe Öğretmen',
+      className: '5-A Fen',
+      grade: '5. Sınıf',
+      subject: 'Fen Bilimleri',
+      studentCount: 24,
+      activeTopic: 'Güneş ve Ay',
+      isAdmin: true,
+    },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: 'Owner spoofing on Classroom create',
+    path: '/classrooms/FEN5A2',
+    operation: 'create',
+    authUid: 'attacker_uid',
+    payload: {
+      classCode: 'FEN5A2',
+      ownerId: 'victim_teacher_uid',
+      teacherTitle: 'Sahte',
+      className: '5-A',
+      grade: '5. Sınıf',
+      subject: 'Matematik',
+      studentCount: 20,
+      activeTopic: 'Kesirler',
+    },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: 'Unverified email write',
+    path: '/teachers/user_unverified',
+    operation: 'create',
+    emailVerified: false,
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: 'Invalid classCode path poisoning',
+    path: '/classrooms/invalid$code_longer_than_12',
+    operation: 'create',
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: 'Cross-teacher absent note read (PII isolation)',
+    path: '/teachers/teacher_a/absentNotes/note_1',
+    operation: 'get',
+    authUid: 'teacher_b',
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: 'Blanket list query on classrooms by non-owner',
+    path: '/classrooms',
+    operation: 'list',
+    authUid: 'student_1',
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: 'Duration exceeding 40 minutes on assignment',
+    path: '/classrooms/FEN5A2/assignments/assign_1',
+    operation: 'create',
+    payload: { durationMinutes: 90 },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: 'Invalid assignmentType enum',
+    path: '/classrooms/FEN5A2/assignments/assign_1',
+    operation: 'create',
+    payload: { assignmentType: 'malicious' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: 'Client-forged createdAt timestamp',
+    path: '/teachers/teacher_1/lessonPlans/plan_1',
+    operation: 'create',
+    payload: { createdAt: '2020-01-01T00:00:00Z' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: 'Immutable ownerId mutation on Classroom update',
+    path: '/classrooms/FEN5A2',
+    operation: 'update',
+    payload: { ownerId: 'other_uid' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: 'Oversized objective string (>300 chars)',
+    path: '/teachers/teacher_1/lessonPlans/plan_1',
+    operation: 'create',
+    payload: { objective: 'x'.repeat(301) },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: 'Non-owner writing assignment into foreign classroom',
+    path: '/classrooms/FEN5A2/assignments/assign_2',
+    operation: 'create',
+    authUid: 'other_teacher',
+    expected: 'PERMISSION_DENIED',
+  },
+];

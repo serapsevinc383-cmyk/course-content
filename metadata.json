@@ -1,0 +1,6 @@
+{
+  "name": "DersAtölyesi",
+  "description": "Yıllık ve günlük planlara göre 40 dakikalık sınıf oyunları, hazır sorular, bilmeceler, malzeme listeleri, devamsızlık notu ve öğrenci tekrar kodu sunan öğretmen ve öğrenci uygulaması.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
